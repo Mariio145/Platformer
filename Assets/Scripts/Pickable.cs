@@ -16,6 +16,7 @@ public class Pickable : MonoBehaviour
         if (other.CompareTag("PlayerHitbox"))
         {
             PlayerController player = other.GetComponent<PlayerController>();
+            SoundManager.Instance.PlaySfx("PickItem");
             player.Resources[(int)type] = true;
             spriteRenderer.color = Color.white;
             Destroy(gameObject);

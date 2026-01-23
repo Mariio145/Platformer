@@ -45,7 +45,7 @@ public class LifeSystem : MonoBehaviour
         
         yield return new WaitForEndOfFrame();
         
-        while (anim.GetCurrentAnimatorStateInfo(0).normalizedTime < 1.0f)
+        while (animDieEffect.GetCurrentAnimatorStateInfo(0).normalizedTime < 1.0f)
         {
             yield return null; 
         }

@@ -10,16 +10,16 @@ public class Turret : MonoBehaviour
     [SerializeField] int projectileDamage;
     
     Animator anim;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
     void Start()
     {
+        anim = GetComponent<Animator>();
         StartCoroutine(AttackRoutine());
     }
-
-    // Update is called once per frame
-    void Update()
+    
+    void SoundClue()
     {
-        
+        SoundManager.Instance.PlaySfx("Laser", gameObject);
     }
 
     void ShootProjectile()
@@ -34,7 +34,7 @@ public class Turret : MonoBehaviour
     {
         while (true)
         {
-            //anim.SetTrigger("Attack");
+            anim.SetTrigger("Attack");
             yield return new WaitForSeconds(shootCooldown);
         }
     }

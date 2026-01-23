@@ -20,13 +20,11 @@ public class PlayerLifeSystem : LifeSystem
         imagenBarra.fillAmount = lifePoints <= 0 ? 0 : (float)lifePoints / 100;
         if (lifePoints <= 0)
         {
-            Debug.Log("Muerto");
             Die();
             isDead = true;
         }
         else
         {
-            Debug.Log("Golpea");
             canBeHit = false;
             anim.SetTrigger("Hit");
             StartCoroutine(HitCooldown());
@@ -35,6 +33,7 @@ public class PlayerLifeSystem : LifeSystem
 
     protected override void Die()
     {
+        GetComponent<PlayerController>().OnDisable();
         anim.SetTrigger("Death");
     }
 

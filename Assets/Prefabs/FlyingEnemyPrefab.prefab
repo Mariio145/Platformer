@@ -33,7 +33,6 @@ Transform:
   - {fileID: 4521011282821706824}
   - {fileID: 898196179233149400}
   - {fileID: 7681586895123642063}
-  - {fileID: 2241740990836084889}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1375798659211643735
@@ -134,6 +133,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2241740990836084889}
   - {fileID: 4797735033917322098}
   m_Father: {fileID: 1033861445670142196}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -436,7 +436,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1033861445670142196}
+    m_TransformParent: {fileID: 8082119896264276072}
     m_Modifications:
     - target: {fileID: 230617552505445548, guid: b7644a54e19b8f3408a99f5a0970d8db, type: 3}
       propertyPath: m_LocalPosition.x

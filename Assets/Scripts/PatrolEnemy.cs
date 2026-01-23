@@ -28,6 +28,7 @@ public class PatrolEnemy : MonoBehaviour
     {
         actualTarget = waypoints[actualIndex].position;
         anim =  GetComponent<Animator>();
+        StartCoroutine(SoundSteps());
     }
 
     // Update is called once per frame
@@ -129,6 +130,16 @@ public class PatrolEnemy : MonoBehaviour
             actualTarget = GetNewTarget();
             patrolSpeed -= 1f; 
             SwitchState(State.Patrol);
+        }
+    }
+
+    IEnumerator SoundSteps()
+    {
+        while (true)
+        {
+            yield return new WaitForSeconds(0.1f);
+            if (anim.GetBool("Attack1") || anim.GetBool("Attack2")) continue;
+            SoundManager.Instance.PlaySfx("EnemySteps", gameObject);
         }
     }
 }

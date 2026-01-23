@@ -79,6 +79,25 @@ public class SoundManager : MonoBehaviour
             Debug.LogWarning($"SFX clip '{clipName}' not found!");
         }
     }
+    
+    public void PlaySfx(string clipName, GameObject parent)
+    {
+        if (_sfxDictionary.TryGetValue(clipName, out AudioClip clip))
+        {
+            AudioSource newSource = parent.AddComponent<AudioSource>();
+            newSource.volume = sfxValue;
+            newSource.spatialBlend = 1;
+            newSource.rolloffMode = AudioRolloffMode.Linear;
+            newSource.minDistance = 0.01f;
+            newSource.maxDistance = 7f;
+            newSource.PlayOneShot(clip);
+            StartCoroutine(DestroySource(newSource, clip.length));
+        }
+        else
+        {
+            Debug.LogWarning($"SFX clip '{clipName}' not found!");
+        }
+    }
 
     public void StopMusic()
     {

@@ -40,6 +40,7 @@ public class Computer : MonoBehaviour
     
     void OpenDoor(InputAction.CallbackContext obj)
     {
+        SoundManager.Instance.PlaySfx("OpenDoor", DoorToOpen.gameObject);
         anim.Play("Deactivated");
         DoorToOpen.GetComponent<Animator>().Play("Opening");
     }

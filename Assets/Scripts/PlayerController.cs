@@ -13,6 +13,7 @@ public class PlayerController : MonoBehaviour
     Vector2 rawMove;
     Rigidbody2D rb;
     Animator anim;
+    [SerializeField] GameObject SoundListener;
     [SerializeField] float velocity;
     float initialVelocity;
     [SerializeField] float jumpForce;
@@ -24,6 +25,7 @@ public class PlayerController : MonoBehaviour
     float wallJumpTimer;
     float dashTimer;
     bool isAttacking;
+    float dashCooldown;
     
     [Header("Combat")]
     [SerializeField] int damagePerHit = 10;
@@ -57,7 +59,7 @@ public class PlayerController : MonoBehaviour
         exit.action.started += ExitGame;
     }
 
-    void OnDisable()
+    public void OnDisable()
     {
         move.action.started -= OnMove;
         move.action.performed -= OnMove;
@@ -80,11 +82,14 @@ public class PlayerController : MonoBehaviour
 
         initialVelocity = velocity;
         Resources = new bool[3];
+        
+        SoundManager.Instance.PlayMusic("Juego");
     }
 
     // Update is called once per frame
     void Update()
     {
+        SoundListener.transform.position = transform.position;
         if (wallJumpTimer > 0)
         {
             wallJumpTimer -= Time.deltaTime;
@@ -97,6 +102,13 @@ public class PlayerController : MonoBehaviour
         {
             rb.linearVelocity = new Vector2(rawMove.x * velocity, rb.linearVelocity.y);
         }
+
+        if (dashCooldown > 0) dashCooldown -= Time.deltaTime;
+    }
+
+    void PlayStepsSound()
+    {
+        SoundManager.Instance.PlaySfx("FootStep");
     }
 
     public void LetInteract()
@@ -127,6 +139,16 @@ public class PlayerController : MonoBehaviour
         anim.SetBool("Attack", true);
     }
 
+    void PlaySwordSound()
+    {
+        SoundManager.Instance.PlaySfx("Slash");
+    }
+
+    void PlayShootSound()
+    {
+        SoundManager.Instance.PlaySfx("WeaponShoot");
+    }
+
     void EndAttack()
     {
         anim.SetBool("Attack", false);
@@ -140,9 +162,9 @@ public class PlayerController : MonoBehaviour
 
     void Attack()
     {
-        foreach (var enemy in Physics2D.OverlapCircleAll(attackHitbox.position, 0.2f, hittable))
+        foreach (var enemy in Physics2D.OverlapCircleAll(attackHitbox.position, 0.3f, hittable))
         {
-            if (enemy.gameObject == gameObject || !enemy.TryGetComponent<LifeSystem>(out LifeSystem enemyLife)) continue;
+            if (enemy.gameObject == gameObject || !enemy.TryGetComponent(out LifeSystem enemyLife)) continue;
             enemyLife.GetDamage(damagePerHit);
         }
     }
@@ -151,6 +173,7 @@ public class PlayerController : MonoBehaviour
     {
         if (isOnGround())
         {
+            SoundManager.Instance.PlaySfx("Jump");
             rb.linearVelocity = new Vector2 (rb.linearVelocity.x, 0);
             rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
             anim.SetBool("Jump", true);
@@ -158,25 +181,27 @@ public class PlayerController : MonoBehaviour
         }
         else if (Physics2D.Raycast(transform.position, Vector2.right, distanceWalls, groundLayer))
         {
+            SoundManager.Instance.PlaySfx("Jump");
             wallJumpTimer = 0.1f;
-            Debug.Log("SaltoLateralDer");
             rb.linearVelocity = Vector2.zero;
             rb.AddForce(new Vector2(-0.4f, 1f) * jumpForce, ForceMode2D.Impulse);
         }
         else if (Physics2D.Raycast(transform.position, Vector2.left, distanceWalls, groundLayer))
         {
+            SoundManager.Instance.PlaySfx("Jump");
             wallJumpTimer = 0.1f;
             rb.linearVelocity = Vector2.zero;
-            Debug.Log("SaltoLateralIzq");
             rb.AddForce(new Vector2(0.4f, 1f) * jumpForce, ForceMode2D.Impulse);
         }
     }
 
     void Dash(InputAction.CallbackContext obj)
     {
-        if (dashTimer > 0) return;
+        if (dashTimer > 0 || dashCooldown > 0) return;
         rb.linearVelocity = Vector2.zero;
         dashTimer =  0.2f;
+        dashCooldown = 1.5f;
+        SoundManager.Instance.PlaySfx("Dash");
         if (transform.rotation.eulerAngles.y == 0)
         {
             rb.AddForce(new Vector2 (1, 0.2f) * dashForce, ForceMode2D.Impulse);
