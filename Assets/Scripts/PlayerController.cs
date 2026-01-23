@@ -3,14 +3,27 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PlayerController : MonoBehaviour
 {
+
+    public bool[] Resources;
+    
     Vector2 rawMove;
     Rigidbody2D rb;
     Animator anim;
     [SerializeField] float velocity;
+    float initialVelocity;
     [SerializeField] float jumpForce;
+    [SerializeField] Transform FeetPosition1, FeetPosition2;
+    public float distanceGround = 0.225f;
+    public float distanceWalls = 0.13f;
+    [SerializeField] float dashForce;
+    [SerializeField] LayerMask groundLayer;
+    float wallJumpTimer;
+    float dashTimer;
+    bool isAttacking;
     
     [Header("Combat")]
     [SerializeField] int damagePerHit = 10;
@@ -22,7 +35,10 @@ public class PlayerController : MonoBehaviour
     [SerializeField] InputActionReference jump;
     [SerializeField] InputActionReference attack;
     [SerializeField] InputActionReference exit;
-    
+    [SerializeField] InputActionReference dash;
+    public InputActionReference interact;
+
+
 
     void OnEnable()
     {
@@ -30,51 +46,150 @@ public class PlayerController : MonoBehaviour
         jump.action.Enable();
         attack.action.Enable();
         exit.action.Enable();
+        dash.action.Enable();
 
         move.action.started += OnMove;
         move.action.performed += OnMove;
         move.action.canceled += OnMove;
         jump.action.started += Jump;
         attack.action.started += LaunchAttack;
+        dash.action.started += Dash;
         exit.action.started += ExitGame;
+    }
+
+    void OnDisable()
+    {
+        move.action.started -= OnMove;
+        move.action.performed -= OnMove;
+        move.action.canceled -= OnMove;
+        jump.action.started -= Jump;
+        attack.action.started -= LaunchAttack;
+        dash.action.started -= Dash;
+        exit.action.started -= ExitGame;
+        
+        move.action.Disable();
+        jump.action.Disable();
+        attack.action.Disable();
+        exit.action.Disable();
+        dash.action.Disable();
     }
     void Start()
     {
         rb =  GetComponent<Rigidbody2D>();
         anim =  GetComponent<Animator>();
+
+        initialVelocity = velocity;
+        Resources = new bool[3];
     }
 
     // Update is called once per frame
     void Update()
     {
-        rb.linearVelocity = new Vector2(rawMove.x * velocity, rb.linearVelocity.y) ;
+        if (wallJumpTimer > 0)
+        {
+            wallJumpTimer -= Time.deltaTime;
+        }
+        else if (dashTimer > 0)
+        {
+            dashTimer -= Time.deltaTime;
+        }
+        else
+        {
+            rb.linearVelocity = new Vector2(rawMove.x * velocity, rb.linearVelocity.y);
+        }
+    }
+
+    public void LetInteract()
+    {
+        interact.action.Enable();
+    }
+
+    public void CancelInteract()
+    {
+        interact.action.Enable();
     }
 
     void ExitGame(InputAction.CallbackContext obj)
     {
-        //throw new System.NotImplementedException();
+        SceneManager.LoadScene("MainMenu");
     }
 
     void LaunchAttack(InputAction.CallbackContext obj)
     {
-        anim.SetTrigger("Attack");
+        if (!isAttacking)
+        {
+            anim.SetTrigger("StartAttack");
+            velocity /= 2.5f;
+        }
+
+
+        isAttacking = true;
+        anim.SetBool("Attack", true);
+    }
+
+    void EndAttack()
+    {
+        anim.SetBool("Attack", false);
+    }
+
+    void StoppedAttacking()
+    {
+        velocity = initialVelocity;
+        isAttacking = false;
     }
 
     void Attack()
     {
         foreach (var enemy in Physics2D.OverlapCircleAll(attackHitbox.position, 0.2f, hittable))
         {
-            if (enemy.gameObject == gameObject) continue;
-            enemy.GetComponent<LifeSystem>().GetDamage(20);
+            if (enemy.gameObject == gameObject || !enemy.TryGetComponent<LifeSystem>(out LifeSystem enemyLife)) continue;
+            enemyLife.GetDamage(damagePerHit);
+        }
+    }
+    
+    void Jump(InputAction.CallbackContext obj)
+    {
+        if (isOnGround())
+        {
+            rb.linearVelocity = new Vector2 (rb.linearVelocity.x, 0);
+            rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+            anim.SetBool("Jump", true);
+            StartCoroutine(CheckGround());
+        }
+        else if (Physics2D.Raycast(transform.position, Vector2.right, distanceWalls, groundLayer))
+        {
+            wallJumpTimer = 0.1f;
+            Debug.Log("SaltoLateralDer");
+            rb.linearVelocity = Vector2.zero;
+            rb.AddForce(new Vector2(-0.4f, 1f) * jumpForce, ForceMode2D.Impulse);
+        }
+        else if (Physics2D.Raycast(transform.position, Vector2.left, distanceWalls, groundLayer))
+        {
+            wallJumpTimer = 0.1f;
+            rb.linearVelocity = Vector2.zero;
+            Debug.Log("SaltoLateralIzq");
+            rb.AddForce(new Vector2(0.4f, 1f) * jumpForce, ForceMode2D.Impulse);
         }
     }
 
-    void Jump(InputAction.CallbackContext obj)
+    void Dash(InputAction.CallbackContext obj)
     {
-        if (!Physics2D.Raycast(transform.position, Vector2.down, 0.5f)) return;
-        rb.AddForce(Vector2.up * jumpForce,  ForceMode2D.Impulse);
-        anim.SetBool("Jump", true);
-        StartCoroutine(CheckGround());
+        if (dashTimer > 0) return;
+        rb.linearVelocity = Vector2.zero;
+        dashTimer =  0.2f;
+        if (transform.rotation.eulerAngles.y == 0)
+        {
+            rb.AddForce(new Vector2 (1, 0.2f) * dashForce, ForceMode2D.Impulse);
+        }
+        else
+        {
+            rb.AddForce(new Vector2 (-1, 0.2f) * dashForce, ForceMode2D.Impulse);
+        }
+    }
+    
+    bool isOnGround()
+    {
+        return Physics2D.Raycast(FeetPosition1.position, Vector2.down, distanceGround, groundLayer) || Physics2D.Raycast(FeetPosition2.position, Vector2.down, distanceGround, groundLayer);
     }
 
     void OnMove(InputAction.CallbackContext obj)
@@ -93,7 +208,7 @@ public class PlayerController : MonoBehaviour
     IEnumerator CheckGround()
     {
         yield return new WaitForSeconds(0.5f);
-        while (Physics2D.Raycast(transform.position, Vector2.down, 0.5f))
+        while (Physics2D.Raycast(transform.position, Vector2.right, 0.5f, groundLayer))
         {
             yield return null;
         }

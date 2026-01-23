@@ -6,6 +6,8 @@ public class Turret : MonoBehaviour
     [SerializeField] GameObject projectilePrefab;
     [SerializeField] Transform firePoint;
     [SerializeField] float shootCooldown;
+    [SerializeField] float projectileSpeed;
+    [SerializeField] int projectileDamage;
     
     Animator anim;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -22,7 +24,10 @@ public class Turret : MonoBehaviour
 
     void ShootProjectile()
     {
-        Instantiate(projectilePrefab, firePoint.position, transform.rotation);
+        GameObject projectileSpawned = Instantiate(projectilePrefab, firePoint.position, transform.rotation);
+        Projectile projectileScript = projectileSpawned.GetComponent<Projectile>();
+        projectileScript.Damage = projectileDamage;
+        projectileScript.Speed =  projectileSpeed;
     }
 
     IEnumerator AttackRoutine()

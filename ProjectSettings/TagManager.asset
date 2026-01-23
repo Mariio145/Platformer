@@ -6,6 +6,7 @@ TagManager:
   tags:
   - PlayerHitbox
   - PlayerDetection
+  - Collision
   layers:
   - Default
   - TransparentFX
@@ -15,7 +16,7 @@ TagManager:
   - UI
   - HitBox
   - Detections
-  - 
+  - Collisions
   - 
   - 
   - 
